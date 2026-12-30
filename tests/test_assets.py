@@ -50,3 +50,15 @@ def test_missing_root_is_not_an_exception(tmp_path: Path):
     script, plan = _plan()
     statuses = resolve(collect_requests(script, plan), tmp_path / "absent")
     assert all(not status.found for status in statuses)
+
+
+def test_filename_and_relative_path_win_over_stem(tmp_path: Path):
+    (tmp_path / "phone.mov").touch()
+    (tmp_path / "phone.mp4").touch()
+    script, plan = _plan()
+    requests = collect_requests(script, plan)
+    assert resolve(requests, tmp_path)[0].path == "phone.mp4"
+
+    (tmp_path / "broll").mkdir()
+    (tmp_path / "broll" / "Phone.MP4").touch()
+    assert resolve(requests, tmp_path)[0].path == str(Path("broll") / "Phone.MP4")
