@@ -42,7 +42,10 @@ def asset_table(statuses: list[AssetStatus]) -> str:
         return "_No media cues in this script._"
     rows = ["| Time | Asset | Section | Status |", "|---|---|---|---|"]
     for status in statuses:
-        state = f"ok: {status.path}" if status.found else "MISSING"
+        if status.candidates:
+            state = "AMBIGUOUS: " + ", ".join(status.candidates)
+        else:
+            state = f"ok: {status.path}" if status.found else "MISSING"
         rows.append(
             f"| {_clock(status.request.start)} | `{status.request.name}` "
             f"| {status.request.section_title} | {state} |"

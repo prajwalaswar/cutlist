@@ -37,6 +37,7 @@ class AssetStatus:
     request: AssetRequest
     found: bool
     path: str | None = None
+    candidates: tuple[str, ...] = ()
 
 
 def collect_requests(script: Script, plan: TimingPlan) -> list[AssetRequest]:
@@ -75,17 +76,21 @@ def resolve(requests: list[AssetRequest], root: str | Path) -> list[AssetStatus]
     statuses: list[AssetStatus] = []
 
     for request in requests:
-        key = request.name.strip().lower()
-        matches = index.get(key) or index.get(Path(key).stem)
-        if matches:
-            statuses.append(
-                AssetStatus(
-                    request=request,
-                    found=True,
-                    path=str(matches[0].relative_to(library_root)),
-                )
-            )
+        key = Path(request.name.strip().lower())
+        matches = index.get(key.name) or index.get(key.stem, [])
+        # A filename can also be the stem of another file (intro.mp4.wav).
+        exact = [path for path in matches if path.name.lower() == key.name]
+        matches = exact or matches
+        if key.parent != Path("."):
+            relative = [
+                path for path in matches if str(path.relative_to(library_root)).lower() == str(key)
+            ]
+            matches = relative or matches
+
+        paths = tuple(str(path.relative_to(library_root)) for path in matches)
+        if len(paths) == 1:
+            statuses.append(AssetStatus(request, found=True, path=paths[0]))
         else:
-            statuses.append(AssetStatus(request=request, found=False))
+            statuses.append(AssetStatus(request, found=False, candidates=paths))
 
     return statuses

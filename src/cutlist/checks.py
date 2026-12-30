@@ -150,6 +150,17 @@ def run_checks(
     if asset_statuses is not None:
         missing = [status for status in asset_statuses if not status.found]
         for status in missing:
+            if status.candidates:
+                found.append(
+                    Diagnostic(
+                        "ASSET_AMBIGUOUS",
+                        ERROR,
+                        f"{status.request.name!r} matches multiple files: "
+                        + ", ".join(status.candidates),
+                        status.request.section_title,
+                    )
+                )
+                continue
             found.append(
                 Diagnostic(
                     "ASSET_MISSING",

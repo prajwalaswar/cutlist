@@ -91,3 +91,29 @@ def test_init_refuses_overwrite(tmp_path, capsys):
     capsys.readouterr()
     assert main(["init", str(tmp_path)]) == 1
     assert "already exists" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("cue", ["intro", "intro.mp4"])
+def test_check_lists_ambiguous_assets(tmp_path, capsys, cue):
+    for folder in ("z", "a"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "intro.mp4").touch()
+    script = tmp_path / "script.md"
+    script.write_text(f"# Hook\nShow [[asset: {cue}]].\n", encoding="utf-8")
+    args = ["check", str(script), "--assets", str(tmp_path)]
+
+    assert main([*args, "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    candidates = [str(Path(folder) / "intro.mp4") for folder in ("a", "z")]
+    asset, = report["assets"]
+    assert not asset["found"] and asset["path"] is None
+    assert asset["candidates"] == candidates
+    diagnostic, = [d for d in report["diagnostics"] if d["code"].startswith("ASSET_")]
+    assert diagnostic["code"] == "ASSET_AMBIGUOUS"
+    assert diagnostic["severity"] == "error"
+    assert all(path in diagnostic["message"] for path in candidates)
+
+    assert main(args) == 1
+    table = capsys.readouterr().out
+    assert "| AMBIGUOUS" in table
+    assert "ASSET_MISSING" not in table

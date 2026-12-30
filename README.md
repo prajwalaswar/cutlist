@@ -86,7 +86,9 @@ One line that sends them to the next video.
 - `# ` starts a section, one per topic.
 - Blank lines split beats inside a section.
 - `[[asset: name]]` marks a media cue. It is stripped from the spoken text, so word counts and
-  captions stay clean.
+  captions stay clean. With `--assets`, an exact relative path wins, followed by a full
+  filename and then a stem (case-insensitive). If `intro` matches both `a/intro.mp4` and
+  `b/intro.mp4`, use `[[asset: b/intro.mp4]]` to select the second file.
 - Frontmatter is optional. Any key you set overrides the default.
 
 ## Commands
@@ -106,6 +108,7 @@ Exit codes: `0` clean, `1` errors (or any diagnostic with `--strict`), `2` bad i
 | Code | Severity | Triggers when |
 |---|---|---|
 | `DURATION_OUT_OF_RANGE` | error | total runtime misses the target by more than the tolerance |
+| `ASSET_AMBIGUOUS` | error | more than one file matches a cue; lists the candidate paths |
 | `ASSET_MISSING` | error | a `[[asset: ...]]` cue has no matching file |
 | `EMPTY_SCRIPT`, `EMPTY_SECTION`, `CUE_ZERO_DURATION` | error | something produced no content |
 | `WPM_OUT_OF_RANGE` | warning | speaking rate sits outside the readable band |
